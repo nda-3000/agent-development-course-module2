@@ -10,6 +10,8 @@ npm run lint
 npm run format:check
 ```
 
+When a change touches an endpoint, `docs/openapi.yaml` or the `/docs` page, also open `/docs` in a browser on a running server. In the report, list what you checked, what you saw and what you did not check.
+
 ## Reuse before you write new code
 
 - `validate({ body, query, params })` (`src/middleware/validate.ts`) validates a route's input with Zod schemas.
