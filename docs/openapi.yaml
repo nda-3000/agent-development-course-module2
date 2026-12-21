@@ -121,8 +121,9 @@ paths:
       summary: List the user's items
       description: |
         Newest first by default, or best-rated first with `sort=rating`.
-        The list is filtered by `status`, then sorted, then split into pages;
-        `totalItems` and `totalPages` do not depend on `sort`.
+        The list is filtered by `status` and `type`, then sorted, then split
+        into pages; `totalItems` and `totalPages` count only the items that
+        match the filters and do not depend on `sort`.
       security:
         - session: []
       parameters:
@@ -131,6 +132,18 @@ paths:
           required: false
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: type
+          in: query
+          required: false
+          description: |
+            Only items of this type. Without `type`, items of all types.
+            Combines with `status` by AND: `type=book&status=completed` lists
+            only completed books.
+
+            An unknown value, a value in another case (`Book`), an empty value
+            or `type` sent twice gets `400`.
+          schema:
+            $ref: "#/components/schemas/MediaType"
         - name: sort
           in: query
           required: false
@@ -188,6 +201,13 @@ paths:
                     errors:
                       sort:
                         - 'Invalid option: expected one of "newest"|"rating"'
+                type:
+                  summary: Unknown type
+                  value:
+                    message: 'type: Invalid option: expected one of "book"|"movie"|"series"|"game"'
+                    errors:
+                      type:
+                        - 'Invalid option: expected one of "book"|"movie"|"series"|"game"'
         "401":
           $ref: "#/components/responses/Unauthorized"
     post:

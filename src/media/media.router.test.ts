@@ -251,6 +251,111 @@ describe("GET /media sorted", () => {
   );
 });
 
+describe("GET /media filtered by type", () => {
+  // Created in this order, so the newest is last.
+  const items = [
+    { title: "Book, completed", type: "book", status: "completed", rating: 3 },
+    { title: "Movie A", type: "movie", status: "completed", rating: 2 },
+    { title: "Book, planned", type: "book", status: "planned" },
+    { title: "Movie B", type: "movie", status: "completed", rating: 5 },
+    { title: "Series", type: "series", status: "planned" },
+    { title: "Movie C", type: "movie", status: "planned" },
+    { title: "Movie D", type: "movie", status: "completed", rating: 4 },
+  ];
+
+  beforeEach(async () => {
+    for (const item of items) {
+      await agent.post("/media").send(item);
+    }
+  });
+
+  const listBody = z.strictObject({
+    page: z.number(),
+    perPage: z.number(),
+    totalItems: z.number(),
+    totalPages: z.number(),
+    items: z.array(z.object({ title: z.string(), type: z.string() })),
+  });
+
+  function titles(body: unknown): string[] {
+    return listBody.parse(body).items.map((item) => item.title);
+  }
+
+  it("lists only items of the requested type", async () => {
+    const res = await agent.get("/media?type=book");
+
+    expect(res.status).toBe(200);
+    expect(titles(res.body)).toEqual(["Book, planned", "Book, completed"]);
+    expect(res.body).toMatchObject({ totalItems: 2, totalPages: 1 });
+  });
+
+  it("lists all types without type", async () => {
+    const res = await agent.get("/media");
+
+    expect(titles(res.body)).toEqual(items.map((item) => item.title).reverse());
+  });
+
+  it("combines type and status by AND", async () => {
+    const res = await agent.get("/media?type=book&status=completed");
+
+    expect(titles(res.body)).toEqual(["Book, completed"]);
+    expect(res.body).toMatchObject({ totalItems: 1, totalPages: 1 });
+  });
+
+  it("filters, then sorts, then pages, with totals of the filtered list", async () => {
+    const res = await agent.get(
+      "/media?type=movie&sort=rating&page=2&perPage=2",
+    );
+
+    expect(res.status).toBe(200);
+    expect(titles(res.body)).toEqual(["Movie A", "Movie C"]);
+    expect(res.body).toMatchObject({
+      page: 2,
+      perPage: 2,
+      totalItems: 4,
+      totalPages: 2,
+    });
+  });
+
+  it("returns an empty list when the user has no items of the type", async () => {
+    const res = await agent.get("/media?type=game");
+
+    expect(res.status).toBe(200);
+    expect(listBody.parse(res.body)).toEqual({
+      items: [],
+      page: 1,
+      perPage: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+  });
+
+  it("returns an empty page past the end with totals of the filtered list", async () => {
+    const res = await agent.get("/media?type=book&page=99");
+
+    expect(res.status).toBe(200);
+    expect(listBody.parse(res.body)).toMatchObject({
+      items: [],
+      page: 99,
+      totalItems: 2,
+      totalPages: 1,
+    });
+  });
+
+  it.each([
+    "type=podcast",
+    "type=Book",
+    "type=",
+    "type=book&type=movie",
+    "type=book&type=book",
+  ])("rejects %s", async (query) => {
+    const res = await agent.get(`/media?${query}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty("errors.type");
+  });
+});
+
 describe("another user's items", () => {
   beforeEach(async () => {
     const otherAgent = request.agent(app);
