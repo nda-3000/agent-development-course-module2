@@ -13,6 +13,7 @@ A client developer learns the whole API from one page served by the app: what ea
 - `GET /docs` serves a Swagger UI page built from `docs/openapi.yaml`.
 - `GET /docs/openapi.yaml` serves the description file itself.
 - Both answer without a session, in every environment (`development`, `test`, `production`).
+- The page works without internet access: the server serves every file the page needs, and the page loads nothing from an external site.
 
 ### The description
 
@@ -34,7 +35,7 @@ A client developer learns the whole API from one page served by the app: what ea
 
 ### Try it out
 
-- On the page, a user calls `POST /auth/login` with the demo user's email and password from `README.md`.
+- The `POST /auth/login` example comes filled in with the demo user's email and password from `README.md`, in every environment. A user logs in with "Try it out" and "Execute" and types nothing.
 - After that, requests from the page to protected endpoints carry the `session` cookie and succeed.
 - The page has no field for a token: the session lives only in the cookie.
 
@@ -52,14 +53,15 @@ A client developer learns the whole API from one page served by the app: what ea
 - If the database has no demo user (not seeded), login from the page gets `401`. The page still loads.
 - `GET /docs` and `GET /docs/openapi.yaml` answer even when the request carries an expired or unknown `session` cookie.
 - The method + path check treats `/media/{id}` in the description and `/media/:id` in the app as the same path.
-- The method + path check ignores `GET /docs` and `GET /docs/openapi.yaml`.
+- Any other path under `/docs` (such as `/docs/foo`) answers like any unknown path: `404` `{ "message": "Route not found" }`. The exception is the files the Swagger UI page itself needs, which the server serves under `/docs`.
+- The method + path check ignores everything under `/docs`: the page, the description file and the page's files.
 - The check compares only methods and paths. Fields, status codes and rules are kept in step by the person who changes the endpoint.
 
 ## Out of scope
 
 - Any change to API behaviour. Odd behaviour found while writing the description goes into the task report; the code stays as is.
 - Sorting the list by rating and filtering it by type: separate roadmap tasks, which update the description themselves.
-- `GET /docs` and `GET /docs/openapi.yaml` in the description.
+- Anything under `/docs` in the description.
 - A generic `500` response on every endpoint.
 - Client (SDK) generation from the description.
 - API versions (`/v1`) and versioned documentation.
@@ -67,8 +69,4 @@ A client developer learns the whole API from one page served by the app: what ea
 
 ## Open questions
 
-Ask the owner before you decide any of these:
-
-1. Does the login example on the page come filled in with the demo user's email and password? If so, in every environment, including `production`?
-2. Must the page work without internet access, or may it load Swagger UI files from an external site?
-3. What does a request to another path under `/docs` (such as `/docs/foo`) answer: the usual `404` `{ "message": "Route not found" }`, or something else?
+None. The owner has answered all of them.
