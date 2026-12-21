@@ -32,3 +32,4 @@ npm run format:check
 - `PRD.md`: what the product does, for whom, its features, business rules and open questions. Read it before you change API behaviour, validation or a business rule, or add a feature. If a task touches an open question, ask the user first.
 - `ROADMAP.md`: planned tasks in priority order. Read it when you choose the next task or when the user refers to a roadmap task.
 - `specs/`: one spec per feature (goal, done when, edge cases, out of scope, open questions). Read the feature's spec before you plan or build it. If it has open questions, ask the user first.
+- `docs/openapi.yaml`: the OpenAPI description of every endpoint, served at `/docs`. When you change an endpoint (route, input, response or error), update it in the same commit.
