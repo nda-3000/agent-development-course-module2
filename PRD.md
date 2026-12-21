@@ -12,7 +12,7 @@ Each user is one person who keeps their own list. Users never see each other's i
 
 - **Account:** register (signs the user in at once), log in, log out, get the current user.
 - **Media items:** create, read, update and delete items in the user's own list.
-- **List:** list the user's items, newest first, with an optional status filter and pagination.
+- **List:** list the user's items, newest first or by rating (highest first, unrated last), with an optional status filter and pagination.
 
 There are no other features.
 
@@ -47,6 +47,6 @@ The owner has not decided these yet. Ask before you change behaviour in any of t
 3. Can a user set a past completion date?
 4. Is a rating required when an item becomes completed? Today it is optional.
 5. Are duplicate titles allowed, including of the same type? Today they are.
-6. Does the list need a type filter, title search or other sort orders?
+6. Does the list need a type filter, title search or other sort orders besides newest first and by rating?
 7. Should unknown query params be rejected like unknown body fields? Today they are ignored.
 8. Are account features in scope: login rate limits, password change, account deletion, log out from all sessions, a production start script?

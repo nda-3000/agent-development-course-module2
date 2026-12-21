@@ -1,5 +1,6 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { app } from "../app.ts";
 import { prisma } from "../db/prisma.ts";
 
@@ -159,6 +160,95 @@ describe("GET /media", () => {
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("errors.page");
   });
+});
+
+describe("GET /media sorted", () => {
+  // Created in this order, so the newest is last.
+  const items = [
+    { title: "Rated 4, older", status: "completed", rating: 4 },
+    { title: "Planned, older", status: "planned" },
+    { title: "Rated 5", status: "completed", rating: 5 },
+    { title: "Completed, unrated", status: "completed" },
+    { title: "Rated 4, newer", status: "completed", rating: 4 },
+    { title: "Rated 2", status: "completed", rating: 2 },
+    { title: "Planned, newer", status: "planned" },
+  ];
+
+  beforeEach(async () => {
+    for (const item of items) {
+      await agent.post("/media").send({ type: "book", ...item });
+    }
+  });
+
+  // Everything but the items; z.object drops the items when it parses.
+  const pageInfo = z.object({
+    page: z.number(),
+    perPage: z.number(),
+    totalItems: z.number(),
+    totalPages: z.number(),
+  });
+  // The whole response, with no fields beyond today's.
+  const listBody = z.strictObject({
+    ...pageInfo.shape,
+    items: z.array(z.object({ title: z.string() })),
+  });
+
+  function titles(body: unknown): string[] {
+    return listBody.parse(body).items.map((item) => item.title);
+  }
+
+  it("sorts by rating, highest first, unrated last, ties newest first", async () => {
+    const res = await agent.get("/media?sort=rating");
+
+    expect(res.status).toBe(200);
+    expect(titles(res.body)).toEqual([
+      "Rated 5",
+      "Rated 4, newer",
+      "Rated 4, older",
+      "Rated 2",
+      "Planned, newer",
+      "Completed, unrated",
+      "Planned, older",
+    ]);
+  });
+
+  it("keeps today's order for sort=newest and without sort", async () => {
+    const newest = await agent.get("/media?sort=newest");
+    const unsorted = await agent.get("/media");
+
+    expect(newest.status).toBe(200);
+    expect(newest.body).toEqual(unsorted.body);
+    expect(titles(newest.body)).toEqual(
+      items.map((item) => item.title).reverse(),
+    );
+  });
+
+  it("filters, then sorts, then pages, with totals that ignore sort", async () => {
+    const sorted = await agent.get(
+      "/media?status=completed&sort=rating&page=2&perPage=2",
+    );
+    const unsorted = await agent.get(
+      "/media?status=completed&page=2&perPage=2",
+    );
+
+    expect(titles(sorted.body)).toEqual(["Rated 4, older", "Rated 2"]);
+    expect(pageInfo.parse(sorted.body)).toEqual(pageInfo.parse(unsorted.body));
+    expect(pageInfo.parse(sorted.body)).toMatchObject({
+      page: 2,
+      perPage: 2,
+      totalItems: 5,
+    });
+  });
+
+  it.each(["sort=title", "sort=RATING", "sort=", "sort=rating&sort=newest"])(
+    "rejects %s",
+    async (query) => {
+      const res = await agent.get(`/media?${query}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty("errors.sort");
+    },
+  );
 });
 
 describe("another user's items", () => {

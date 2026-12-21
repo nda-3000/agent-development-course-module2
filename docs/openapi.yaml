@@ -119,7 +119,10 @@ paths:
     get:
       tags: [media]
       summary: List the user's items
-      description: Newest first. Optional status filter and pagination.
+      description: |
+        Newest first by default, or best-rated first with `sort=rating`.
+        The list is filtered by `status`, then sorted, then split into pages;
+        `totalItems` and `totalPages` do not depend on `sort`.
       security:
         - session: []
       parameters:
@@ -128,6 +131,20 @@ paths:
           required: false
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: sort
+          in: query
+          required: false
+          description: |
+            - `newest`: newest first.
+            - `rating`: highest rating first (5 to 1), then items without a
+              rating, whatever their status. Equal ratings, and the items
+              without a rating, are newest first.
+
+            Any other value, an empty value or `sort` sent twice gets `400`.
+          schema:
+            type: string
+            enum: [newest, rating]
+            default: newest
         - name: page
           in: query
           required: false
@@ -156,11 +173,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ValidationErrorBody"
-              example:
-                message: "perPage: Too big: expected number to be <=100"
-                errors:
-                  perPage:
-                    - "Too big: expected number to be <=100"
+              examples:
+                perPage:
+                  summary: perPage out of range
+                  value:
+                    message: "perPage: Too big: expected number to be <=100"
+                    errors:
+                      perPage:
+                        - "Too big: expected number to be <=100"
+                sort:
+                  summary: Unknown sort
+                  value:
+                    message: 'sort: Invalid option: expected one of "newest"|"rating"'
+                    errors:
+                      sort:
+                        - 'Invalid option: expected one of "newest"|"rating"'
         "401":
           $ref: "#/components/responses/Unauthorized"
     post:
