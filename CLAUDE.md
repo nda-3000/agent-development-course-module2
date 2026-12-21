@@ -30,3 +30,4 @@ npm run format:check
 ## Docs
 
 - `PRD.md`: what the product does, for whom, its features, business rules and open questions. Read it before you change API behaviour, validation or a business rule, or add a feature. If a task touches an open question, ask the user first.
+- `ROADMAP.md`: planned tasks in priority order. Read it when you choose the next task or when the user refers to a roadmap task.
